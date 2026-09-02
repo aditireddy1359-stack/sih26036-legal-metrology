@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>e-Metrology Verified | SIH26036 Legal Metrology Portal</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #modal-cert-container, #modal-cert-container * { visibility: visible; }
+      #modal-cert-container { position: absolute; left: 0; top: 0; width: 100%; }
+    }
+    @keyframes scanLaser {
+      0% { top: 10%; opacity: 0.8; }
+      50% { top: 85%; opacity: 1; }
+      100% { top: 10%; opacity: 0.8; }
+    }
+    .laser-line {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 3px;
+      background: #10B981;
+      box-shadow: 0 0 12px #10B981, 0 0 4px #10B981;
+      animation: scanLaser 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6 space-y-6">
+
+  <!-- TOP HEADER & BRANDING BAR -->
+  <header class="rounded-2xl bg-[var(--card)] border border-[var(--border)] p-5 shadow-sm space-y-4">
+    <div class="bg-amber-500 text-slate-950 px-4 py-1.5 rounded-lg text-xs font-extrabold flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center gap-2">
+        <span class="bg-slate-950 text-amber-400 px-2 py-0.5 rounded text-[10px]">SIH 2026</span>
+        <span>Problem Statement #SIH26036: Development of an Online Verification System for Weighing and Measuring Instruments</span>
+      </div>
+      <div class="text-[11px] font-semibold hidden sm:flex items-center gap-3">
+        <span>Ministry of Consumer Affairs, Food & Public Distribution</span>
+        <span>•</span>
+        <span class="bg-slate-950 text-amber-400 px-2 py-0.5 rounded text-[10px] font-bold">
+          💾 LocalStorage Persistence Active
+        </span>
+      </div>
+    </div>
+
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="h-12 w-12 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold text-2xl shadow-md shrink-0">
+          ⚖️
+        </div>
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-[var(--foreground)] flex items-center gap-2">
+            e-Metrology Verified
+            <span class="bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 text-[11px] px-2.5 py-0.5 rounded-full font-bold">
+              ✓ Govt Digital Stamping
+            </span>
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            National Legal Metrology Digital Verification, MPE Calibration & Cryptographic QR Network
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Stats Pill & Demo Data Reset -->
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-3 bg-[var(--background)] p-2 rounded-xl border border-[var(--border)] text-xs">
+          <div class="px-3 border-r border-[var(--border)]">
+            <p class="text-[var(--muted-foreground)] text-[10px]">Total Scales</p>
+            <p id="top-stat-total" class="font-extrabold text-[var(--foreground)]">0</p>
+          </div>
+          <div class="px-3 border-r border-[var(--border)]">
+            <p class="text-[var(--muted-foreground)] text-[10px]">Stamped & Verified</p>
+            <p id="top-stat-verified" class="font-extrabold text-emerald-500">0</p>
+          </div>
+          <div class="px-3">
+            <p class="text-[var(--muted-foreground)] text-[10px]">Pending Inspection</p>
+            <p id="top-stat-pending" class="font-extrabold text-amber-500">0</p>
+          </div>
+        </div>
+
+        <button onclick="window.resetDemoData()" title="Reset to original sample dataset" class="bg-[var(--background)] hover:bg-rose-500/20 text-slate-400 hover:text-rose-500 border border-[var(--border)] px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1">
+          🔄 Reset Demo Data
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 text-xs font-bold border-t border-[var(--border)] pt-4">
+      <button id="nav-trader" onclick="window.switchTab('trader')" class="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 shadow-md transition-all">
+        🏬 Trader Portal
+      </button>
+      <button id="nav-inspector" onclick="window.switchTab('inspector')" class="px-4 py-2.5 rounded-xl bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:bg-[var(--border)] transition-all flex items-center gap-1.5">
+        👮 LMO Inspector Workdesk
+        <span id="nav-badge-inspector" class="bg-amber-500/20 text-amber-500 text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+      </button>
+      <button id="nav-public" onclick="window.switchTab('public')" class="px-4 py-2.5 rounded-xl bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:bg-[var(--border)] transition-all flex items-center gap-1.5">
+        📷 Public QR Scanner & Verifier
+      </button>
+      <button id="nav-admin" onclick="window.switchTab('admin')" class="px-4 py-2.5 rounded-xl bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:bg-[var(--border)] transition-all">
+        📊 Ministry Analytics
+      </button>
+    </div>
+  </header>
+
+  <!-- TAB 1: TRADER PORTAL -->
+  <section id="tab-trader" class="space-y-6">
+    <div class="bg-[var(--card)] border border-[var(--border)] p-6 rounded-2xl shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div>
+        <span class="text-xs font-bold text-amber-500 uppercase tracking-wider">Business Self-Service Module</span>
+        <h2 class="text-xl font-extrabold text-[var(--foreground)] mt-0.5">Commercial Instrument Verification Application</h2>
+        <p class="text-xs text-[var(--muted-foreground)] max-w-2xl mt-1">
+          Register weighing scales, fuel dispensers, and weighbridges. Pay statutory verification fees online, track inspection progress, and print official e-Certificates. (All changes saved automatically in LocalStorage).
+        </p>
+      </div>
+      <button onclick="window.toggleRegisterModal(true)" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-3 rounded-xl font-extrabold text-xs shadow-md transition-all shrink-0">
+        + Register New Equipment
+      </button>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="bg-[var(--card)] p-4 rounded-xl border border-[var(--border)] flex flex-col sm:flex-row justify-between items-center gap-3 text-xs">
+      <input id="trader-search" type="text" oninput="window.filterTraderTable()" placeholder="Search by Trader Name, Serial No, or Model..." class="w-full sm:w-80 px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium focus:outline-none focus:ring-2 focus:ring-amber-500">
+      
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <span class="text-[var(--muted-foreground)] font-bold">Category Filter:</span>
+        <select id="trader-filter-category" onchange="window.filterTraderTable()" class="px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <option value="All">All Categories</option>
+          <option value="Electronic Weighing Scale">Electronic Weighing Scale</option>
+          <option value="Electronic Weighbridge">Electronic Weighbridge</option>
+          <option value="Petrol Dispensing Pump">Petrol Dispensing Pump</option>
+          <option value="Precision Micro-Balance">Precision Micro-Balance</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Registered Instruments Table -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm">
+      <div class="p-4 border-b border-[var(--border)] flex justify-between items-center bg-[var(--background)]/50">
+        <h3 class="font-bold text-sm text-[var(--foreground)]">Registered Business Instruments</h3>
+        <span id="trader-count-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-500 font-extrabold">0 Records</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="bg-[var(--background)] text-[var(--muted-foreground)] uppercase font-bold text-[10px] border-b border-[var(--border)]">
+              <th class="py-3.5 px-4">Instrument & Serial</th>
+              <th class="py-3.5 px-4">Trader & Address</th>
+              <th class="py-3.5 px-4">Accuracy Class & Tolerance</th>
+              <th class="py-3.5 px-4">Verification Status</th>
+              <th class="py-3.5 px-4">Valid Until</th>
+              <th class="py-3.5 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="trader-instruments-tbody" class="divide-y divide-[var(--border)]">
+            <!-- Rendered dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: INSPECTOR (LMO) WORKDESK WITH AUTHENTICATION -->
+  <section id="tab-inspector" class="space-y-6 hidden">
+    
+    <!-- Officer Header & Sign-In Status Bar -->
+    <div class="bg-[var(--card)] border border-[var(--border)] p-6 rounded-2xl shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div>
+        <span class="text-xs font-bold text-amber-500 uppercase tracking-wider">Field Calibration Officer Module</span>
+        <h2 class="text-xl font-extrabold text-[var(--foreground)]">Legal Metrology Officer (LMO) Workbench</h2>
+        <p class="text-xs text-[var(--muted-foreground)] max-w-2xl mt-1">
+          Select pending verification requests, test standard mass readings against Legal Metrology Rules 2011 Maximum Permissible Error (MPE) thresholds, and issue digital seals.
+        </p>
+      </div>
+
+      <!-- Officer Auth Badge / Login Trigger -->
+      <div id="lmo-auth-badge-container">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </div>
+
+    <!-- LOCK SCREEN DISPLAYED IF NOT LOGGED IN -->
+    <div id="lmo-lock-screen" class="bg-[var(--card)] border-2 border-dashed border-amber-500/50 p-10 rounded-2xl shadow-sm text-center max-w-2xl mx-auto space-y-4 my-6">
+      <div class="w-16 h-16 bg-amber-500/20 text-amber-500 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
+        🔒
+      </div>
+      <div class="space-y-1">
+        <h3 class="text-xl font-extrabold text-[var(--foreground)]">Restricted Legal Metrology Inspector Access</h3>
+        <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto">
+          Field calibration tools, digital stamping seals, and MPE evaluation modules are restricted to authorized Legal Metrology Officers (LMO).
+        </p>
+      </div>
+
+      <!-- Quick Demo Sign-In Buttons -->
+      <div class="pt-4 border-t border-[var(--border)] space-y-3">
+        <span class="text-xs font-bold text-[var(--muted-foreground)] uppercase block tracking-wider">Click Any Demo Inspector Account to Sign In:</span>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" onclick="window.loginAsOfficer('LMO-DEL-8801')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs px-4 py-2.5 rounded-xl font-extrabold shadow transition-all cursor-pointer">
+            👮 Sign In as Inspector Rajesh Kumar (LMO-DEL-8801)
+          </button>
+          <button type="button" onclick="window.loginAsOfficer('LMO-MUM-9012')" class="bg-[var(--background)] hover:bg-[var(--border)] text-[var(--foreground)] border border-[var(--border)] text-xs px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer">
+            👮 Inspector Sunita Sharma (LMO-MUM-9012)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORKBENCH GRID (VISIBLE ONLY WHEN SIGNED IN) -->
+    <div id="lmo-workbench-content" class="grid grid-cols-1 lg:grid-cols-12 gap-6 hidden">
+      <!-- Pending Inspection Queue (5 Cols) -->
+      <div class="lg:col-span-5 space-y-3">
+        <div class="flex justify-between items-center p-2">
+          <h3 class="font-bold text-xs text-[var(--muted-foreground)] uppercase tracking-wider">Pending Field Queue</h3>
+          <span id="inspector-queue-count" class="text-xs text-amber-500 font-extrabold">0 Items</span>
+        </div>
+        <div id="inspector-queue-list" class="space-y-3">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- MPE Test Calculator Workbench (7 Cols) -->
+      <div class="lg:col-span-7">
+        <div id="mpe-workbench" class="bg-[var(--card)] border border-[var(--border)] p-6 rounded-2xl shadow-sm space-y-5">
+          <div class="flex justify-between items-start pb-4 border-b border-[var(--border)]">
+            <div>
+              <span id="inspect-target-class" class="text-[10px] bg-amber-500/20 text-amber-500 px-2 py-0.5 rounded font-extrabold">Class III (Medium)</span>
+              <h3 id="inspect-target-title" class="font-extrabold text-base text-[var(--foreground)] mt-1">Bharat Logistics Weighbridge</h3>
+              <p id="inspect-trader-sub" class="text-xs text-[var(--muted-foreground)]">Okhla Industrial Area • Cap: 60 Metric Ton</p>
+            </div>
+            <span id="inspect-target-serial" class="font-mono text-xs font-extrabold bg-[var(--background)] px-2.5 py-1 rounded border border-[var(--border)]">AV-99104</span>
+          </div>
+
+          <!-- MPE Calibration Readout Matrix -->
+          <div class="space-y-3 text-xs">
+            <div class="flex justify-between items-center">
+              <h4 class="font-bold text-[var(--foreground)]">Standard Mass Calibration Test (Legal Metrology Rules 2011)</h4>
+              <span id="mpe-allowed-limit-tag" class="text-[11px] text-amber-500 font-extrabold">Allowed MPE Limit: ± 0.0150 kg</span>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-2 bg-[var(--background)] p-3.5 rounded-xl border border-[var(--border)] items-center">
+              <div>
+                <label class="text-[10px] font-bold text-[var(--muted-foreground)] block">Standard Test Mass 1</label>
+                <input id="mpe-std-1" type="number" step="0.001" value="10.000" oninput="window.recalculateMPE()" class="w-full px-2.5 py-1.5 bg-[var(--card)] border border-[var(--border)] rounded text-xs font-mono font-bold">
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-[var(--muted-foreground)] block">Scale Displayed Reading 1</label>
+                <input id="mpe-meas-1" type="number" step="0.001" value="10.001" oninput="window.recalculateMPE()" class="w-full px-2.5 py-1.5 bg-[var(--card)] border border-[var(--border)] rounded text-xs font-mono font-bold">
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-[var(--muted-foreground)] block font-bold">Deviation ($\Delta$ Error)</span>
+                <span id="mpe-diff-1" class="font-mono font-extrabold text-emerald-500 text-xs">+0.0010 kg</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 bg-[var(--background)] p-3.5 rounded-xl border border-[var(--border)] items-center">
+              <div>
+                <label class="text-[10px] font-bold text-[var(--muted-foreground)] block">Standard Test Mass 2</label>
+                <input id="mpe-std-2" type="number" step="0.001" value="20.000" oninput="window.recalculateMPE()" class="w-full px-2.5 py-1.5 bg-[var(--card)] border border-[var(--border)] rounded text-xs font-mono font-bold">
+              </div>
+              <div>
+                <label class="text-[10px] font-bold text-[var(--muted-foreground)] block">Scale Displayed Reading 2</label>
+                <input id="mpe-meas-2" type="number" step="0.001" value="20.002" oninput="window.recalculateMPE()" class="w-full px-2.5 py-1.5 bg-[var(--card)] border border-[var(--border)] rounded text-xs font-mono font-bold">
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-[var(--muted-foreground)] block font-bold">Deviation ($\Delta$ Error)</span>
+                <span id="mpe-diff-2" class="font-mono font-extrabold text-emerald-500 text-xs">+0.0020 kg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Result Indication Banner -->
+          <div id="mpe-result-banner" class="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-500 flex justify-between items-center">
+            <div>
+              <h5 id="mpe-result-title" class="font-extrabold text-sm">PASS: Compliant with Legal Metrology Standard</h5>
+              <p class="text-xs opacity-90">Calculated Max Error: <span id="mpe-max-err" class="font-mono font-bold">0.0020 kg</span></p>
+            </div>
+            <span id="mpe-result-pill" class="text-xs font-extrabold bg-emerald-500 text-slate-950 px-3 py-1 rounded-full uppercase">Pass</span>
+          </div>
+
+          <!-- Inspector Action Buttons -->
+          <div class="flex justify-end gap-3 pt-3 border-t border-[var(--border)]">
+            <button onclick="window.rejectActiveInspection()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 px-4 py-2.5 rounded-xl font-bold text-xs">
+              ❌ Reject & Issue Recalibration Notice
+            </button>
+            <button onclick="window.approveActiveInspection()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-2.5 rounded-xl font-extrabold text-xs shadow-md transition-all">
+              ✓ Issue Digital Stamp & Certificate
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PUBLIC LIVE QR SCANNER & VERIFIER -->
+  <section id="tab-public" class="space-y-6 hidden">
+    
+    <!-- Hero Scanner Header -->
+    <div class="bg-[var(--card)] border border-[var(--border)] p-6 md:p-8 rounded-2xl shadow-sm text-center max-w-3xl mx-auto space-y-5">
+      <span class="text-xs font-extrabold text-amber-500 uppercase tracking-wider">Consumer Transparency & Fraud Prevention</span>
+      <h2 class="text-2xl font-extrabold text-[var(--foreground)]">Live Camera QR Code Scanner & Certificate Lookup</h2>
+      <p class="text-xs text-[var(--muted-foreground)] max-w-lg mx-auto">
+        Point your phone camera at the QR code printed on any merchant's scale certificate, upload a QR photo, or enter the Certificate ID manually.
+      </p>
+
+      <!-- Main Scanner Options Toolbar -->
+      <div class="flex flex-col sm:flex-row justify-center gap-3 max-w-md mx-auto">
+        <button onclick="window.startCameraScanner()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition-all">
+          📷 Open Live Camera QR Scanner
+        </button>
+        
+        <label class="bg-[var(--background)] hover:bg-[var(--border)] text-[var(--foreground)] border border-[var(--border)] px-4 py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all">
+          🖼️ Upload QR Image File
+          <input type="file" accept="image/*" onchange="window.handleQRFileUpload(event)" class="hidden">
+        </label>
+      </div>
+
+      <!-- Manual Certificate No Search Bar -->
+      <div class="pt-2 border-t border-[var(--border)] max-w-md mx-auto space-y-2">
+        <span class="text-[11px] text-[var(--muted-foreground)] font-bold block">Or enter Certificate Number manually:</span>
+        <form onsubmit="event.preventDefault(); window.searchCertificate();" class="flex gap-2">
+          <input id="public-search-input" type="text" placeholder="e.g. LM-DEL-2026-8812" class="w-full px-3.5 py-2.5 bg-[var(--background)] border border-[var(--border)] rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2.5 rounded-xl font-extrabold text-xs shrink-0 shadow-md">
+            Verify ID
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- LIVE CAMERA SCANNER VIEWFINDER MODAL / CARD -->
+    <div id="camera-scanner-modal" class="bg-[var(--card)] border-2 border-emerald-500 p-6 rounded-2xl shadow-2xl max-w-md mx-auto space-y-4 hidden animate-in fade-in">
+      <div class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+          <h3 class="font-extrabold text-xs uppercase tracking-wider text-[var(--foreground)]">Live Camera QR Scanner Active</h3>
+        </div>
+        <button onclick="window.stopCameraScanner()" class="text-xs bg-rose-500/10 text-rose-500 border border-rose-500/30 px-2.5 py-1 rounded-lg font-bold">
+          Close Camera ✕
+        </button>
+      </div>
+
+      <!-- Camera Feed Container with Scanning Laser Grid -->
+      <div class="relative w-full h-64 bg-slate-950 rounded-xl overflow-hidden border-2 border-emerald-500/50 flex items-center justify-center">
+        <!-- Live Video Element -->
+        <video id="scanner-video" class="w-full h-full object-cover" autoplay playsinline></video>
+        
+        <!-- Laser Scanning Line Overlay -->
+        <div class="laser-line"></div>
+
+        <!-- Target Frame Overlay -->
+        <div class="absolute w-44 h-44 border-2 border-dashed border-emerald-400 rounded-xl pointer-events-none flex items-center justify-center">
+          <span class="text-[10px] text-emerald-400 font-mono bg-slate-950/80 px-2 py-0.5 rounded shadow">Align QR Code Inside Box</span>
+        </div>
+      </div>
+
+      <div class="text-center space-y-2">
+        <p class="text-[11px] text-[var(--muted-foreground)]">Point device camera at any Legal Metrology QR certificate seal.</p>
+        
+        <!-- Interactive Simulated Scan QR Cards for Quick Testing -->
+        <div class="bg-[var(--background)] p-3 rounded-xl border border-[var(--border)] space-y-1.5 text-xs">
+          <span class="text-[10px] font-extrabold text-amber-500 uppercase block">Interactive Demo QR Code Tags:</span>
+          <div class="flex justify-center gap-2 flex-wrap">
+            <button onclick="window.simulateScanQR('LM-DEL-2026-8812')" class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 font-mono font-bold px-2.5 py-1 rounded-lg border border-emerald-500/30 text-[11px]">
+              📷 Scan Retail Scale QR
+            </button>
+            <button onclick="window.simulateScanQR('LM-DEL-2026-1934')" class="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 font-mono font-bold px-2.5 py-1 rounded-lg border border-emerald-500/30 text-[11px]">
+              📷 Scan Fuel Pump QR
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verified Search Result Display Card -->
+    <div id="public-result-card" class="bg-[var(--card)] border-2 border-emerald-500 p-6 rounded-2xl shadow-md hidden space-y-4 max-w-3xl mx-auto animate-in fade-in">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-emerald-500/10 p-4 rounded-xl border border-emerald-500/30">
+        <div>
+          <span class="text-[10px] font-extrabold text-emerald-500 uppercase tracking-wider">Government Certificate Authentic</span>
+          <h3 id="res-category" class="font-extrabold text-lg text-[var(--foreground)]">--</h3>
+          <p id="res-certno" class="font-mono text-xs text-[var(--muted-foreground)]">--</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="bg-emerald-500 text-slate-950 text-xs font-extrabold px-3 py-1.5 rounded-full">
+            VERIFIED & STAMPED
+          </span>
+          <button id="res-view-cert-btn" class="bg-[var(--foreground)] text-[var(--background)] text-xs font-extrabold px-3 py-1.5 rounded-xl hover:opacity-90">
+            View e-Certificate
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="bg-[var(--background)] p-3.5 rounded-xl border border-[var(--border)] space-y-1">
+          <span class="text-[10px] text-[var(--muted-foreground)] font-bold uppercase block">Trader Details</span>
+          <p id="res-trader" class="font-extrabold text-[var(--foreground)]">--</p>
+          <p id="res-location" class="text-[var(--muted-foreground)] text-[11px] truncate">--</p>
+        </div>
+
+        <div class="bg-[var(--background)] p-3.5 rounded-xl border border-[var(--border)] space-y-1">
+          <span class="text-[10px] text-[var(--muted-foreground)] font-bold uppercase block">Equipment Specs</span>
+          <p id="res-model" class="font-semibold text-[var(--foreground)]">--</p>
+          <p id="res-serial" class="font-mono text-[var(--muted-foreground)]">--</p>
+        </div>
+
+        <div class="bg-[var(--background)] p-3.5 rounded-xl border border-[var(--border)] space-y-1">
+          <span class="text-[10px] text-[var(--muted-foreground)] font-bold uppercase block">Validity & Inspector</span>
+          <p id="res-stamped" class="text-[var(--muted-foreground)]">Last Stamped: --</p>
+          <p id="res-valid" class="font-extrabold text-emerald-500">Valid Until: --</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Consumer Fraud Complaint Reporting Form -->
+    <div class="bg-[var(--card)] border border-[var(--border)] p-6 rounded-2xl shadow-sm max-w-3xl mx-auto space-y-4">
+      <div class="flex justify-between items-center pb-3 border-b border-[var(--border)]">
+        <div>
+          <h3 class="font-extrabold text-sm text-[var(--foreground)] flex items-center gap-2">
+            ⚠️ Report Unstamped / Short-Weighing Equipment
+          </h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Alert Legal Metrology enforcement officers directly of fraudulent scales in public markets.</p>
+        </div>
+        <button onclick="window.toggleComplaintForm()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 text-xs px-3 py-1.5 rounded-xl font-bold">
+          + File Complaint
+        </button>
+      </div>
+
+      <form id="complaint-form" onsubmit="window.handleComplaintSubmit(event)" class="space-y-3 text-xs hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-[var(--muted-foreground)] mb-1">Trader / Vendor Name</label>
+            <input id="comp-vendor" type="text" placeholder="e.g. Lajpat Nagar Market Fruit Stall #4" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium" required>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[var(--muted-foreground)] mb-1">Market Address / Location</label>
+            <input id="comp-location" type="text" placeholder="Specific market address or highway KM" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium" required>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-[var(--muted-foreground)] mb-1">Description of Grievance</label>
+          <textarea id="comp-desc" rows="2" placeholder="Describe the issue (e.g. scale displays 1.2kg for 1.0kg item, missing hologram sticker)..." class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium" required></textarea>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs px-5 py-2 rounded-xl shadow-md">
+            Submit Report to Department
+          </button>
+        </div>
+      </form>
+
+      <!-- Complaint Feed -->
+      <div id="complaints-list" class="space-y-3 pt-2">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: MINISTRY ANALYTICS -->
+  <section id="tab-admin" class="space-y-6 hidden">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-[var(--card)] p-5 rounded-2xl border border-[var(--border)] shadow-sm space-y-1">
+        <span class="text-xs font-bold text-[var(--muted-foreground)] uppercase">National Stamping Rate</span>
+        <div id="admin-stat-compliance" class="text-3xl font-extrabold text-[var(--foreground)]">50%</div>
+        <p class="text-xs text-emerald-500 font-bold">+4.5% this month</p>
+      </div>
+
+      <div class="bg-[var(--card)] p-5 rounded-2xl border border-[var(--border)] shadow-sm space-y-1">
+        <span class="text-xs font-bold text-[var(--muted-foreground)] uppercase">Pending Field Queue</span>
+        <div id="admin-pending-count" class="text-3xl font-extrabold text-amber-500">2</div>
+        <p class="text-xs text-[var(--muted-foreground)]">Assigned to LMO Officers</p>
+      </div>
+
+      <div class="bg-[var(--card)] p-5 rounded-2xl border border-[var(--border)] shadow-sm space-y-1">
+        <span class="text-xs font-bold text-[var(--muted-foreground)] uppercase">Statutory Fees Collected</span>
+        <div id="admin-stat-revenue" class="text-3xl font-extrabold text-[var(--foreground)]">₹5,950</div>
+        <p class="text-xs text-emerald-500 font-bold">Portal Payment Ledger</p>
+      </div>
+
+      <div class="bg-[var(--card)] p-5 rounded-2xl border border-[var(--border)] shadow-sm space-y-1">
+        <span class="text-xs font-bold text-[var(--muted-foreground)] uppercase">Consumer Complaints</span>
+        <div id="admin-stat-complaints" class="text-3xl font-extrabold text-rose-500">1</div>
+        <p class="text-xs text-[var(--muted-foreground)]">Enforcement Investigations</p>
+      </div>
+    </div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 shadow-sm space-y-4">
+      <h3 class="font-bold text-sm text-[var(--foreground)]">Regional Administrative Compliance Levels</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="p-4 bg-[var(--background)] rounded-xl border border-[var(--border)] flex justify-between items-center">
+          <div>
+            <p class="font-bold text-[var(--foreground)]">Delhi NCR (Zone 1)</p>
+            <p class="text-[var(--muted-foreground)]">Nodal Officer: Rajesh Kumar</p>
+          </div>
+          <span class="font-extrabold text-emerald-500 text-sm">92% Verified</span>
+        </div>
+        <div class="p-4 bg-[var(--background)] rounded-xl border border-[var(--border)] flex justify-between items-center">
+          <div>
+            <p class="font-bold text-[var(--foreground)]">Mumbai & Thane (Zone 2)</p>
+            <p class="text-[var(--muted-foreground)]">Nodal Officer: Sunita Sharma</p>
+          </div>
+          <span class="font-extrabold text-emerald-500 text-sm">89% Verified</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL 1: REGISTER NEW INSTRUMENT FORM -->
+  <div id="reg-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-[var(--card)] text-[var(--foreground)] rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border-2 border-amber-500 relative">
+      <div class="flex justify-between items-center pb-3 border-b border-[var(--border)]">
+        <h3 class="font-extrabold text-base text-[var(--foreground)]">Register New Weighing/Measuring Instrument</h3>
+        <button onclick="window.toggleRegisterModal(false)" class="text-xs bg-[var(--background)] px-3 py-1 rounded-lg font-bold hover:bg-[var(--border)]">
+          ✕ Close
+        </button>
+      </div>
+
+      <form onsubmit="window.handleRegisterSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">Trader / Business Name</label>
+          <input id="reg-trader" type="text" value="Apex Retail Mart" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium" required>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">GSTIN Number</label>
+          <input id="reg-gst" type="text" value="07AAAAA0000A1Z5" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-mono" required>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">Category</label>
+          <select id="reg-category" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium">
+            <option value="Electronic Weighing Scale">Electronic Commercial Scale</option>
+            <option value="Electronic Weighbridge">Electronic Weighbridge</option>
+            <option value="Petrol Dispensing Pump">Petrol & Diesel Dispenser</option>
+            <option value="Precision Micro-Balance">Precision Micro-Balance</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">Accuracy Class</label>
+          <select id="reg-class" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium">
+            <option value="Class III (Medium)">Class III (Medium Precision)</option>
+            <option value="Class II (High Precision)">Class II (High Precision)</option>
+            <option value="Class I (Special)">Class I (Special Precision)</option>
+            <option value="Flow Meter (Fuel)">Flow Meter (Fuel)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">Brand / Make</label>
+          <input id="reg-brand" type="text" placeholder="e.g. Essae / Avery" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium" required>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">Serial Number</label>
+          <input id="reg-serial" type="text" placeholder="e.g. SN-88192" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-mono" required>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">Max Capacity</label>
+          <input id="reg-cap" type="text" value="30 kg" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium" required>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">Location Address</label>
+          <input id="reg-location" type="text" placeholder="Shop Address, City" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-medium" required>
+        </div>
+
+        <div class="sm:col-span-2 pt-3 border-t border-[var(--border)] flex justify-between items-center">
+          <span class="text-[11px] text-[var(--muted-foreground)]">Verification Fee: <strong class="text-amber-500 font-extrabold">₹450.00</strong></span>
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-6 py-2.5 rounded-xl font-extrabold shadow-md">
+            Submit Application & Pay Fee
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: OFFICER SIGN-IN / AUTHENTICATION MODAL -->
+  <div id="lmo-login-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-[var(--card)] text-[var(--foreground)] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border-2 border-amber-500 relative">
+      <div class="flex justify-between items-center pb-3 border-b border-[var(--border)]">
+        <h3 class="font-extrabold text-base text-[var(--foreground)]">Officer Badge Sign-In</h3>
+        <button onclick="window.toggleLMOLoginModal(false)" class="text-xs bg-[var(--background)] px-3 py-1 rounded-lg font-bold hover:bg-[var(--border)]">
+          ✕ Close
+        </button>
+      </div>
+
+      <form onsubmit="window.handleLMOLoginSubmit(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">Officer Badge ID</label>
+          <input id="lmo-badge-input" type="text" value="LMO-DEL-8801" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-mono font-bold" required>
+        </div>
+        <div>
+          <label class="block font-bold mb-1 text-[var(--muted-foreground)]">Security PIN Password</label>
+          <input id="lmo-pass-input" type="password" value="lmo123" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-lg font-mono font-bold" required>
+        </div>
+        <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-xl font-extrabold text-xs shadow-md">
+          Authenticate & Unlock Workdesk
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-[var(--border)] text-center space-y-2">
+        <span class="text-[10px] text-[var(--muted-foreground)] font-bold uppercase tracking-wider block">Or Click Quick Demo Account:</span>
+        <div class="flex flex-col gap-1.5 text-xs">
+          <button type="button" onclick="window.loginAsOfficer('LMO-DEL-8801'); window.toggleLMOLoginModal(false);" class="bg-[var(--background)] hover:bg-amber-500/10 text-[var(--foreground)] p-2 rounded-xl border border-[var(--border)] text-left flex justify-between font-bold cursor-pointer">
+            <span>Inspector Rajesh Kumar</span>
+            <span class="font-mono text-amber-500">LMO-DEL-8801</span>
+          </button>
+          <button type="button" onclick="window.loginAsOfficer('LMO-MUM-9012'); window.toggleLMOLoginModal(false);" class="bg-[var(--background)] hover:bg-amber-500/10 text-[var(--foreground)] p-2 rounded-xl border border-[var(--border)] text-left flex justify-between font-bold cursor-pointer">
+            <span>Inspector Sunita Sharma</span>
+            <span class="font-mono text-amber-500">LMO-MUM-9012</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PRINTABLE E-VERIFICATION CERTIFICATE -->
+  <div id="cert-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div id="modal-cert-container" class="bg-white text-slate-900 rounded-2xl max-w-xl w-full p-8 space-y-6 shadow-2xl border-4 border-amber-500 relative my-auto">
+      
+      <button onclick="window.toggleCertModal(false)" class="absolute right-4 top-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3 py-1.5 rounded-lg text-xs print:hidden">
+        ✕ Close
+      </button>
+
+      <div class="text-center border-b-2 border-amber-800/20 pb-4">
+        <div class="w-12 h-12 rounded-full bg-amber-100 border-2 border-amber-600 flex items-center justify-center mx-auto mb-2 font-bold text-xl text-amber-800">
+          ⚖️
+        </div>
+        <h3 class="text-xs uppercase font-extrabold tracking-widest text-amber-900">Government of India</h3>
+        <h4 class="text-base font-extrabold text-slate-900">Ministry of Consumer Affairs, Food & Public Distribution</h4>
+        <p class="text-[11px] font-semibold text-slate-600">Department of Consumer Affairs — Legal Metrology Division</p>
+        <span class="inline-block bg-amber-600 text-white text-[10px] font-extrabold px-3 py-0.5 rounded-full mt-2 uppercase">
+          Certificate of Verification & Stamping
+        </span>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div class="flex justify-between items-center font-mono bg-amber-50 p-3 rounded-xl border border-amber-200">
+          <div>
+            <span class="text-[10px] text-slate-500 block">Certificate Number</span>
+            <strong id="modal-cert-id" class="text-slate-900 text-sm font-extrabold">--</strong>
+          </div>
+          <span class="text-emerald-700 font-extrabold bg-emerald-100 px-2.5 py-1 rounded-full text-[11px]">
+            ✓ VERIFIED & STAMPED
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div>
+            <span class="text-slate-500 block text-[10px] font-bold">Trader / Firm</span>
+            <strong id="modal-trader" class="text-slate-900">--</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[10px] font-bold">Category & Serial No</span>
+            <strong id="modal-category" class="text-slate-900">--</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[10px] font-bold">Accuracy Class</span>
+            <span id="modal-class" class="text-amber-800 font-bold">--</span>
+          </div>
+          <div>
+            <span class="text-slate-500 block text-[10px] font-bold">MPE Tolerance</span>
+            <span id="modal-mpe" class="text-emerald-700 font-mono font-bold">--</span>
+          </div>
+        </div>
+
+        <!-- Cryptographic QR Token Render -->
+        <div class="flex items-center justify-between bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="space-y-1">
+            <span class="text-[10px] font-bold text-amber-900 uppercase block">Cryptographic QR Seal</span>
+            <p class="text-[10px] text-slate-500">Scan code on phone to verify govt ledger stamp</p>
+          </div>
+          <svg class="w-16 h-16 bg-white p-1 border rounded" viewBox="0 0 100 100">
+            <rect width="100" height="100" fill="#fff"/>
+            <path d="M10 10h30v30h-30zM60 10h30v30h-30zM10 60h30v30h-30zM20 20h10v10h-10zM70 20h10v10h-10zM20 70h10v10h-10zM50 50h10v10h-10zM70 70h20v20h-20z" fill="#000"/>
+          </svg>
+        </div>
+
+        <div class="flex justify-between items-center pt-2">
+          <div>
+            <span class="text-slate-500 block text-[10px]">Valid Until</span>
+            <strong id="modal-valid" class="text-emerald-700 font-extrabold text-sm">--</strong>
+          </div>
+          <div class="text-right">
+            <span class="text-[9px] text-slate-400 block font-mono">DIGITALLY SEALED</span>
+            <span id="modal-lmo" class="font-bold text-slate-900 text-xs">Inspector Rajesh Kumar</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t flex justify-end gap-2 print:hidden">
+        <button onclick="window.print()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs px-4 py-2 rounded-xl shadow-sm">
+          🖨️ Print / Save PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT GLOBAL ATTACHMENT ENGINE -->
+  <script>
+    const MOCK_INSPECTORS = {
+      "LMO-DEL-8801": { id: "LMO-DEL-8801", name: "Inspector Rajesh Kumar", zone: "Zone 1 (Delhi NCR)" },
+      "LMO-MUM-9012": { id: "LMO-MUM-9012", name: "Inspector Sunita Sharma", zone: "Zone 2 (Mumbai Urban)" }
+    };
+
+    const INITIAL_INSTRUMENTS = [
+      {
+        id: "INST-2026-001",
+        traderName: "Apex Retail Mart & Grocery",
+        category: "Electronic Weighing Scale",
+        accuracyClass: "Class III (Medium)",
+        brand: "Essae",
+        modelNo: "DS-92D",
+        serialNo: "ET-883921",
+        location: "Shop #14, Connaught Place, New Delhi",
+        status: "Verified",
+        lastVerificationDate: "2026-01-15",
+        nextDueDate: "2027-01-14",
+        certificateNo: "LM-DEL-2026-8812",
+        mpeTolerance: "± 1.5 g",
+        lmoName: "Inspector Rajesh Kumar (LMO-DEL-8801)",
+        feePaid: 450
+      },
+      {
+        id: "INST-2026-002",
+        traderName: "Green Fuel Station (IOCL Dealer)",
+        category: "Petrol Dispensing Pump",
+        accuracyClass: "Flow Meter (Fuel)",
+        brand: "Tokheim",
+        modelNo: "Quantium 510",
+        serialNo: "TK-40291-B",
+        location: "Plot 88, Outer Ring Road, Rohini, New Delhi",
+        status: "Verified",
+        lastVerificationDate: "2026-04-10",
+        nextDueDate: "2026-10-09",
+        certificateNo: "LM-DEL-2026-1934",
+        mpeTolerance: "± 0.5%",
+        lmoName: "Inspector Sunita Sharma (LMO-MUM-9012)",
+        feePaid: 1200
+      },
+      {
+        id: "INST-2026-003",
+        traderName: "Bharat Logistics & Freight Hub",
+        category: "Electronic Weighbridge",
+        accuracyClass: "Class III (Medium)",
+        brand: "Avery India",
+        modelNo: "WB-60T",
+        serialNo: "AV-99104",
+        location: "Okhla Industrial Area, New Delhi",
+        status: "Pending Inspection",
+        lastVerificationDate: "N/A",
+        nextDueDate: "Pending Clearance",
+        certificateNo: "",
+        mpeTolerance: "± 10.0 kg",
+        lmoName: "Assigned to LMO Zone 1",
+        feePaid: 3500
+      },
+      {
+        id: "INST-2026-004",
+        traderName: "Super Fresh Vegetable Wholesaler",
+        category: "Electronic Weighing Scale",
+        accuracyClass: "Class IIII (Ordinary)",
+        brand: "Crown Scales",
+        modelNo: "CS-50K",
+        serialNo: "CS-004812",
+        location: "Stall 42, Azadpur Mandi, Delhi",
+        status: "Expired",
+        lastVerificationDate: "2025-05-10",
+        nextDueDate: "2026-05-09",
+        certificateNo: "LM-DEL-2025-3391",
+        mpeTolerance: "± 10 g",
+        lmoName: "Unassigned",
+        feePaid: 300
+      }
+    ];
+
+    const INITIAL_COMPLAINTS = [
+      {
+        id: "REP-9012",
+        vendor: "Local Grocery Vendor (Unmarked)",
+        location: "Subzi Mandi, Lajpat Nagar Market, Delhi",
+        desc: "The digital scale has no hologram sticker and displayed 1.2kg for a standard 1.0kg box.",
+        date: "2026-08-28"
+      }
+    ];
+
+    let savedInstruments = localStorage.getItem('sih26036_instruments');
+    let instruments = savedInstruments ? JSON.parse(savedInstruments) : INITIAL_INSTRUMENTS;
+
+    let savedComplaints = localStorage.getItem('sih26036_complaints');
+    let complaints = savedComplaints ? JSON.parse(savedComplaints) : INITIAL_COMPLAINTS;
+
+    let savedOfficer = localStorage.getItem('sih26036_lmo_user');
+    let currentLmo = savedOfficer ? JSON.parse(savedOfficer) : MOCK_INSPECTORS["LMO-DEL-8801"];
+
+    let activeInspectionId = "INST-2026-003";
+    let mediaStream = null;
+
+    function persistData() {
+      localStorage.setItem('sih26036_instruments', JSON.stringify(instruments));
+      localStorage.setItem('sih26036_complaints', JSON.stringify(complaints));
+      if (currentLmo) localStorage.setItem('sih26036_lmo_user', JSON.stringify(currentLmo));
+      else localStorage.removeItem('sih26036_lmo_user');
+    }
+
+    // EXPOSE GLOBAL FUNCTIONS DIRECTLY ON WINDOW TO GUARANTEE CLICK EVENT BINDING
+    window.resetDemoData = function() {
+      if (confirm("Reset prototype to clean initial sample dataset?")) {
+        localStorage.removeItem('sih26036_instruments');
+        localStorage.removeItem('sih26036_complaints');
+        localStorage.removeItem('sih26036_lmo_user');
+        instruments = [...INITIAL_INSTRUMENTS];
+        complaints = [...INITIAL_COMPLAINTS];
+        currentLmo = MOCK_INSPECTORS["LMO-DEL-8801"];
+        persistData();
+        window.renderTraderTable();
+        window.renderInspectorQueue();
+        window.renderComplaints();
+        window.renderLMOAuthUI();
+        alert("Demo dataset reset!");
+      }
+    };
+
+    window.loginAsOfficer = function(badgeId) {
+      if (MOCK_INSPECTORS[badgeId]) {
+        currentLmo = MOCK_INSPECTORS[badgeId];
+      } else {
+        currentLmo = { id: badgeId, name: "Officer " + badgeId, zone: "Zone 1 (Field Unit)" };
+      }
+      persistData();
+      window.renderLMOAuthUI();
+      window.renderInspectorQueue();
+      const pending = instruments.find(i => i.status === 'Pending Inspection');
+      if (pending) window.selectInspection(pending.id);
+    };
+
+    window.logoutOfficer = function() {
+      currentLmo = null;
+      persistData();
+      window.renderLMOAuthUI();
+    };
+
+    window.renderLMOAuthUI = function() {
+      const container = document.getElementById('lmo-auth-badge-container');
+      const lockScreen = document.getElementById('lmo-lock-screen');
+      const workbench = document.getElementById('lmo-workbench-content');
+
+      if (currentLmo) {
+        lockScreen.classList.add('hidden');
+        workbench.classList.remove('hidden');
+
+        container.innerHTML = `
+          <div class="bg-[var(--background)] p-3 rounded-xl border border-[var(--border)] text-xs flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <div>
+              <span class="font-extrabold text-[var(--foreground)] text-xs block">${currentLmo.name}</span>
+              <span class="font-mono text-[10px] text-amber-500 font-bold">${currentLmo.id} • ${currentLmo.zone}</span>
+            </div>
+            <button type="button" onclick="window.logoutOfficer()" class="bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer">
+              Sign Out
+            </button>
+          </div>
+        `;
+      } else {
+        lockScreen.classList.remove('hidden');
+        workbench.classList.add('hidden');
+
+        container.innerHTML = `
+          <button type="button" onclick="window.toggleLMOLoginModal(true)" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2.5 rounded-xl font-extrabold text-xs shadow-md cursor-pointer">
+            👮 Officer Sign-In
+          </button>
+        `;
+      }
+    };
+
+    window.toggleLMOLoginModal = function(show) {
+      const modal = document.getElementById('lmo-login-modal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    };
+
+    window.handleLMOLoginSubmit = function(e) {
+      if (e) e.preventDefault();
+      const badge = document.getElementById('lmo-badge-input').value.trim();
+      window.loginAsOfficer(badge || "LMO-DEL-8801");
+      window.toggleLMOLoginModal(false);
+    };
+
+    window.switchTab = function(tabId) {
+      ['trader', 'inspector', 'public', 'admin'].forEach(id => {
+        const sec = document.getElementById('tab-' + id);
+        const nav = document.getElementById('nav-' + id);
+        if (id === tabId) {
+          sec.classList.remove('hidden');
+          nav.className = "px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 shadow-md transition-all font-bold flex items-center gap-1.5";
+        } else {
+          sec.classList.add('hidden');
+          nav.className = "px-4 py-2.5 rounded-xl bg-[var(--card)] text-[var(--muted-foreground)] border border-[var(--border)] hover:bg-[var(--border)] transition-all font-bold flex items-center gap-1.5";
+        }
+      });
+    };
+
+    window.updateHeaderStats = function() {
+      const total = instruments.length;
+      const verified = instruments.filter(i => i.status === 'Verified').length;
+      const pending = instruments.filter(i => i.status === 'Pending Inspection').length;
+      const revenue = instruments.reduce((sum, i) => sum + (i.feePaid || 450), 0);
+
+      document.getElementById('top-stat-total').innerText = total;
+      document.getElementById('top-stat-verified').innerText = verified;
+      document.getElementById('top-stat-pending').innerText = pending;
+      document.getElementById('nav-badge-inspector').innerText = pending;
+
+      const rate = total > 0 ? Math.round((verified / total) * 100) : 0;
+      document.getElementById('admin-stat-compliance').innerText = rate + "%";
+      document.getElementById('admin-pending-count').innerText = pending;
+      document.getElementById('admin-stat-revenue').innerText = "₹" + revenue.toLocaleString();
+      document.getElementById('admin-stat-complaints').innerText = complaints.length;
+    };
+
+    window.renderTraderTable = function(list = instruments) {
+      const tbody = document.getElementById('trader-instruments-tbody');
+      tbody.innerHTML = list.map(inst => `
+        <tr class="hover:bg-[var(--background)]/50 transition-colors">
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-[var(--foreground)]">${inst.category}</div>
+            <div class="text-[10px] text-[var(--muted-foreground)] font-mono">${inst.brand} • <span class="font-bold">${inst.serialNo}</span></div>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="font-semibold text-[var(--foreground)]">${inst.traderName}</div>
+            <div class="text-[10px] text-[var(--muted-foreground)] truncate max-w-xs">${inst.location}</div>
+          </td>
+          <td class="py-3.5 px-4">
+            <span class="text-[10px] bg-amber-500/10 text-amber-500 px-2 py-0.5 rounded font-bold">${inst.accuracyClass}</span>
+            <div class="text-[10px] text-[var(--muted-foreground)] font-mono mt-0.5">Tol: ${inst.mpeTolerance}</div>
+          </td>
+          <td class="py-3.5 px-4">
+            ${inst.status === 'Verified' ? `
+              <span class="text-[10px] px-2.5 py-1 rounded-full font-extrabold bg-emerald-500/20 text-emerald-500 border border-emerald-500/30">
+                ✓ Stamped & Verified
+              </span>
+            ` : inst.status === 'Expired' ? `
+              <span class="text-[10px] px-2.5 py-1 rounded-full font-extrabold bg-rose-500/20 text-rose-500 border border-rose-500/30">
+                ⚠️ Re-verification Due
+              </span>
+            ` : `
+              <span class="text-[10px] px-2.5 py-1 rounded-full font-extrabold bg-amber-500/20 text-amber-500 border border-amber-500/30">
+                ⏳ ${inst.status}
+              </span>
+            `}
+          </td>
+          <td class="py-3.5 px-4 font-semibold text-[var(--foreground)]">${inst.nextDueDate}</td>
+          <td class="py-3.5 px-4 text-right">
+            ${inst.status === 'Verified' ? `
+              <button type="button" onclick="window.showCertModal('${inst.id}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3 py-1.5 rounded-lg text-[10px] shadow-sm cursor-pointer">
+                e-Certificate
+              </button>
+            ` : inst.status === 'Expired' ? `
+              <button type="button" onclick="window.payRenewalFee('${inst.id}')" class="bg-rose-500 hover:bg-rose-600 text-white font-extrabold px-3 py-1.5 rounded-lg text-[10px] cursor-pointer">
+                Pay Renewal Fee
+              </button>
+            ` : `
+              <span class="text-[10px] text-[var(--muted-foreground)] font-bold">In Inspector Queue</span>
+            `}
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('trader-count-badge').innerText = list.length + " Records";
+      window.updateHeaderStats();
+    };
+
+    window.filterTraderTable = function() {
+      const search = document.getElementById('trader-search').value.toLowerCase();
+      const cat = document.getElementById('trader-filter-category').value;
+
+      const filtered = instruments.filter(inst => {
+        const matchSearch = inst.traderName.toLowerCase().includes(search) ||
+                            inst.serialNo.toLowerCase().includes(search) ||
+                            inst.category.toLowerCase().includes(search);
+        const matchCat = cat === 'All' || inst.category === cat;
+        return matchSearch && matchCat;
+      });
+
+      window.renderTraderTable(filtered);
+    };
+
+    window.payRenewalFee = function(instId) {
+      const inst = instruments.find(i => i.id === instId);
+      if (!inst) return;
+      inst.status = 'Pending Inspection';
+      inst.feePaid = (inst.feePaid || 300) + 450;
+      persistData();
+      alert("Payment Success! ₹450 renewal fee paid for " + inst.serialNo + ". Request moved to Inspector queue.");
+      window.renderTraderTable();
+      window.renderInspectorQueue();
+    };
+
+    window.renderInspectorQueue = function() {
+      const queueList = document.getElementById('inspector-queue-list');
+      const pending = instruments.filter(i => i.status === 'Pending Inspection');
+      document.getElementById('inspector-queue-count').innerText = pending.length + " Items";
+
+      if (pending.length === 0) {
+        queueList.innerHTML = `<div class="p-6 bg-[var(--card)] rounded-xl border border-[var(--border)] text-xs text-[var(--muted-foreground)] text-center">✓ Inspection Queue Clear! All scales stamped.</div>`;
+        return;
+      }
+
+      queueList.innerHTML = pending.map(inst => {
+        const isSelected = inst.id === activeInspectionId;
+        return `
+          <div onclick="window.selectInspection('${inst.id}')" class="p-4 bg-[var(--card)] border ${
+            isSelected ? 'border-2 border-amber-500 ring-2 ring-amber-500/20' : 'border-[var(--border)] hover:border-amber-500/50'
+          } rounded-xl cursor-pointer transition-all space-y-1">
+            <div class="flex justify-between items-center">
+              <span class="text-[10px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded">${inst.accuracyClass}</span>
+              <span class="font-mono text-[10px] text-[var(--muted-foreground)] font-bold">${inst.serialNo}</span>
+            </div>
+            <h4 class="font-bold text-xs text-[var(--foreground)]">${inst.category}</h4>
+            <p class="text-[11px] text-[var(--muted-foreground)] truncate">${inst.traderName}</p>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.selectInspection = function(instId) {
+      activeInspectionId = instId;
+      const inst = instruments.find(i => i.id === instId);
+      if (!inst) return;
+
+      document.getElementById('inspect-target-title').innerText = inst.category;
+      document.getElementById('inspect-trader-sub').innerText = inst.traderName + " • " + inst.location;
+      document.getElementById('inspect-target-class').innerText = inst.accuracyClass;
+      document.getElementById('inspect-target-serial').innerText = inst.serialNo;
+
+      window.renderInspectorQueue();
+      window.recalculateMPE();
+    };
+
+    window.recalculateMPE = function() {
+      const std1 = parseFloat(document.getElementById('mpe-std-1').value) || 0;
+      const meas1 = parseFloat(document.getElementById('mpe-meas-1').value) || 0;
+      const diff1 = (meas1 - std1).toFixed(4);
+      document.getElementById('mpe-diff-1').innerText = (diff1 >= 0 ? "+" : "") + diff1 + " kg";
+
+      const std2 = parseFloat(document.getElementById('mpe-std-2').value) || 0;
+      const meas2 = parseFloat(document.getElementById('mpe-meas-2').value) || 0;
+      const diff2 = (meas2 - std2).toFixed(4);
+      document.getElementById('mpe-diff-2').innerText = (diff2 >= 0 ? "+" : "") + diff2 + " kg";
+
+      const maxDiff = Math.max(Math.abs(diff1), Math.abs(diff2));
+      document.getElementById('mpe-max-err').innerText = maxDiff.toFixed(4) + " kg";
+
+      const banner = document.getElementById('mpe-result-banner');
+      const title = document.getElementById('mpe-result-title');
+      const pill = document.getElementById('mpe-result-pill');
+
+      const isPass = maxDiff <= 0.0150;
+      if (isPass) {
+        banner.className = "p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-500 flex justify-between items-center";
+        title.innerText = "PASS: Compliant with Legal Metrology Standard";
+        pill.className = "text-xs font-extrabold bg-emerald-500 text-slate-950 px-3 py-1 rounded-full uppercase";
+        pill.innerText = "Pass";
+      } else {
+        banner.className = "p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-500 flex justify-between items-center";
+        title.innerText = "FAIL: Maximum Permissible Error Exceeded";
+        pill.className = "text-xs font-extrabold bg-rose-500 text-white px-3 py-1 rounded-full uppercase";
+        pill.innerText = "Fail";
+      }
+    };
+
+    window.approveActiveInspection = function() {
+      const inst = instruments.find(i => i.id === activeInspectionId);
+      if (!inst) {
+        alert("Please select a pending inspection from the queue first.");
+        return;
+      }
+      if (!currentLmo) {
+        alert("Please sign in as an Legal Metrology Officer first.");
+        return;
+      }
+
+      inst.status = 'Verified';
+      inst.certificateNo = 'LM-DEL-2026-' + Math.floor(1000 + Math.random() * 9000);
+      inst.lastVerificationDate = new Date().toISOString().split('T')[0];
+      inst.nextDueDate = '2027-09-01';
+      inst.lmoName = `${currentLmo.name} (${currentLmo.id})`;
+
+      persistData();
+      window.renderTraderTable();
+      window.renderInspectorQueue();
+      window.showCertModal(inst.id);
+    };
+
+    window.rejectActiveInspection = function() {
+      const inst = instruments.find(i => i.id === activeInspectionId);
+      if (!inst) return;
+      inst.status = 'Recalibration Needed';
+      persistData();
+      alert("Notice Issued: " + inst.serialNo + " rejected due to MPE calibration failure.");
+      window.renderTraderTable();
+      window.renderInspectorQueue();
+    };
+
+    window.searchCertificate = function() {
+      const query = document.getElementById('public-search-input').value.trim().toLowerCase();
+      const match = instruments.find(i => 
+        (i.certificateNo && i.certificateNo.toLowerCase() === query) ||
+        (i.serialNo && i.serialNo.toLowerCase() === query) ||
+        (i.id && i.id.toLowerCase() === query)
+      );
+
+      const card = document.getElementById('public-result-card');
+
+      if (match && match.status === 'Verified') {
+        card.classList.remove('hidden');
+        document.getElementById('res-category').innerText = match.category;
+        document.getElementById('res-certno').innerText = "Cert ID: " + (match.certificateNo || match.id);
+        document.getElementById('res-trader').innerText = match.traderName;
+        document.getElementById('res-location').innerText = match.location;
+        document.getElementById('res-model').innerText = match.brand + " (" + match.modelNo + ")";
+        document.getElementById('res-serial').innerText = "Serial: " + match.serialNo;
+        document.getElementById('res-stamped').innerText = "Last Stamped: " + match.lastVerificationDate;
+        document.getElementById('res-valid').innerText = "Valid Until: " + match.nextDueDate;
+        
+        document.getElementById('res-view-cert-btn').onclick = function() { window.showCertModal(match.id); };
+      } else {
+        card.classList.add('hidden');
+        alert("Verification Warning: No active legal stamp record found for '" + query + "'. Equipment may be unverified or fraudulent.");
+      }
+    };
+
+    window.quickDemoCert = function(code) {
+      document.getElementById('public-search-input').value = code;
+      window.searchCertificate();
+    };
+
+    window.startCameraScanner = async function() {
+      const modal = document.getElementById('camera-scanner-modal');
+      modal.classList.remove('hidden');
+
+      try {
+        const video = document.getElementById('scanner-video');
+        mediaStream = await navigator.mediaDevices.getUserMedia({ 
+          video: { facingMode: "environment" } 
+        });
+        video.srcObject = mediaStream;
+      } catch (err) {
+        console.warn("Webcam access note:", err);
+      }
+    };
+
+    window.stopCameraScanner = function() {
+      const modal = document.getElementById('camera-scanner-modal');
+      modal.classList.add('hidden');
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+    };
+
+    window.simulateScanQR = function(certCode) {
+      window.stopCameraScanner();
+      document.getElementById('public-search-input').value = certCode;
+      window.searchCertificate();
+    };
+
+    window.handleQRFileUpload = function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        window.simulateScanQR("LM-DEL-2026-8812");
+      }
+    };
+
+    window.toggleComplaintForm = function() {
+      const form = document.getElementById('complaint-form');
+      form.classList.toggle('hidden');
+    };
+
+    window.handleComplaintSubmit = function(e) {
+      if (e) e.preventDefault();
+      const vendor = document.getElementById('comp-vendor').value;
+      const location = document.getElementById('comp-location').value;
+      const desc = document.getElementById('comp-desc').value;
+
+      complaints.unshift({
+        id: "REP-" + Math.floor(9000 + Math.random() * 999),
+        vendor,
+        location,
+        desc,
+        date: new Date().toISOString().split('T')[0]
+      });
+
+      persistData();
+      window.renderComplaints();
+      window.toggleComplaintForm();
+      window.updateHeaderStats();
+      alert("Grievance Recorded! Enforcement Notice dispatched to LMO officer.");
+    };
+
+    window.renderComplaints = function() {
+      const container = document.getElementById('complaints-list');
+      container.innerHTML = complaints.map(c => `
+        <div class="p-3 bg-[var(--background)] rounded-xl border border-[var(--border)] space-y-1 text-xs">
+          <div class="flex justify-between font-bold text-[var(--foreground)]">
+            <span>${c.vendor}</span>
+            <span class="text-[10px] text-amber-500 font-mono">${c.id}</span>
+          </div>
+          <p class="text-[11px] text-[var(--muted-foreground)]">${c.location}</p>
+          <p class="text-[11px] italic bg-[var(--card)] p-2 rounded border border-[var(--border)]">"${c.desc}"</p>
+        </div>
+      `).join('');
+    };
+
+    window.toggleRegisterModal = function(show) {
+      const modal = document.getElementById('reg-modal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    };
+
+    window.handleRegisterSubmit = function(e) {
+      if (e) e.preventDefault();
+      const traderName = document.getElementById('reg-trader').value;
+      const gst = document.getElementById('reg-gst').value;
+      const category = document.getElementById('reg-category').value;
+      const accuracyClass = document.getElementById('reg-class').value;
+      const brand = document.getElementById('reg-brand').value;
+      const serialNo = document.getElementById('reg-serial').value;
+      const cap = document.getElementById('reg-cap').value;
+      const location = document.getElementById('reg-location').value;
+
+      const newInst = {
+        id: "INST-2026-" + Math.floor(100 + Math.random() * 900),
+        traderName,
+        traderGst: gst,
+        category,
+        accuracyClass,
+        brand,
+        modelNo: "MOD-2026",
+        serialNo,
+        maxCapacity: cap,
+        location,
+        status: "Pending Inspection",
+        lastVerificationDate: "N/A",
+        nextDueDate: "Pending Clearance",
+        certificateNo: "",
+        mpeTolerance: accuracyClass.includes('Class II') ? "± 0.005 g" : "± 1.5 g",
+        lmoName: "Assigned to LMO Zone 1",
+        feePaid: 450
+      };
+
+      instruments.unshift(newInst);
+      persistData();
+      window.toggleRegisterModal(false);
+      window.renderTraderTable();
+      window.renderInspectorQueue();
+      alert("Success! " + category + " (" + serialNo + ") registered and added to Inspector queue.");
+    };
+
+    window.showCertModal = function(instId) {
+      const inst = instruments.find(i => i.id === instId);
+      if (!inst) return;
+
+      document.getElementById('modal-cert-id').innerText = inst.certificateNo || inst.id;
+      document.getElementById('modal-trader').innerText = inst.traderName;
+      document.getElementById('modal-category').innerText = inst.category + " (" + inst.serialNo + ")";
+      document.getElementById('modal-class').innerText = inst.accuracyClass;
+      document.getElementById('modal-mpe').innerText = inst.mpeTolerance;
+      document.getElementById('modal-valid').innerText = inst.nextDueDate;
+      document.getElementById('modal-lmo').innerText = inst.lmoName;
+
+      document.getElementById('cert-modal').classList.remove('hidden');
+    };
+
+    window.toggleCertModal = function(show) {
+      const modal = document.getElementById('cert-modal');
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    };
+
+    // Initial load execution
+    window.renderTraderTable();
+    window.renderInspectorQueue();
+    window.renderComplaints();
+    window.renderLMOAuthUI();
+  </script>
+</body>
+</html>
