@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-export default {
+module.exports = {
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -7,15 +7,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        gov: {
-          blue: "#0A2540",
-          navy: "#001529",
-          gold: "#D4AF37",
-          accent: "#0070F3",
-          light: "#F4F6F9"
-        }
+        border: "hsl(214.3, 31.8%, 91.4%)",
+        background: "hsl(0, 0%, 100%)",
+        foreground: "hsl(222.2, 84%, 4.9%)",
+        card: "hsl(0, 0%, 100%)",
       }
     },
   },
   plugins: [],
-}
+};
